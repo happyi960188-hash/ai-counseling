@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 마음 상담소</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Pretendard","Noto Sans KR",Arial,sans-serif;background:linear-gradient(135deg,#e7f8f1,#eef5ff);color:#263238}
+    button,input{font:inherit}
+    .container{max-width:980px;min-height:100vh;margin:auto;padding:30px 20px}
+    .title{text-align:center;font-size:38px;font-weight:900;margin:8px 0}
+    .subtitle{text-align:center;color:#607d8b;margin:0 0 30px}
+    .topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .topic-card{background:#fff;border:2px solid #b9e5d3;border-radius:24px;padding:28px;min-height:230px;cursor:pointer;text-align:left;transition:.2s;box-shadow:0 8px 25px rgba(0,0,0,.06)}
+    .topic-card:hover,.topic-card:focus{transform:translateY(-5px);border-color:#38b77c;outline:none;box-shadow:0 14px 30px rgba(0,0,0,.1)}
+    .topic-number{color:#15945f;font-weight:800;margin-bottom:14px}
+    .topic-text{font-size:19px;line-height:1.7;font-weight:650}
+    #chatScreen{display:none}
+    .chat-box{background:#fff;border-radius:25px;overflow:hidden;box-shadow:0 12px 35px rgba(0,0,0,.1)}
+    .chat-header{background:linear-gradient(90deg,#45bb83,#65cfa1);color:#fff;padding:18px;display:flex;align-items:center;gap:12px}
+    .back-btn{border:0;background:#fff;color:#25875e;padding:10px 16px;border-radius:12px;cursor:pointer;font-weight:800}
+    .chat-title{flex:1;text-align:center;font-size:21px;font-weight:800;padding-right:76px}
+    .chat-area{height:560px;overflow-y:auto;padding:25px;background:#f8fcfa}
+    .message{display:flex;margin-bottom:20px}
+    .ai{justify-content:flex-start}.user{justify-content:flex-end}
+    .robot{width:45px;height:45px;min-width:45px;background:#d9f5e9;border-radius:50%;display:flex;justify-content:center;align-items:center;margin-right:10px;font-size:24px}
+    .bubble{max-width:76%;padding:15px 19px;border-radius:20px;line-height:1.65;font-size:16px;white-space:pre-wrap;word-break:break-word}
+    .ai .bubble{background:#fff;border:1px solid #d6ebe2;border-bottom-left-radius:5px}
+    .user .bubble{background:#50bd89;color:#fff;border-bottom-right-radius:5px}
+    .typing{display:none;color:#78909c;font-size:14px;padding:10px 25px 2px 83px}
+    .turn-info{text-align:center;color:#78909c;font-size:13px;padding:8px}
+    .input-area{display:flex;gap:10px;padding:18px;border-top:1px solid #eee}
+    #userInput{flex:1;border:2px solid #d8ebe3;border-radius:15px;padding:15px;font-size:16px;outline:none}
+    #userInput:focus{border-color:#50bd89}
+    .send-btn{border:0;border-radius:15px;padding:0 28px;background:#38ad78;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+    .send-btn:disabled,#userInput:disabled{opacity:.55;cursor:not-allowed}
+    .notice{text-align:center;color:#78909c;font-size:12px;margin-top:12px;line-height:1.5}
+    @media(max-width:650px){.topic-grid{grid-template-columns:1fr}.title{font-size:29px}.bubble{max-width:86%}.chat-area{height:58vh}.chat-title{padding-right:0;font-size:18px}.send-btn{padding:0 18px}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <section id="topicScreen">
+    <h1 class="title">🤖 AI 마음 상담소</h1>
+    <p class="subtitle">상담하고 싶은 고민 한 가지를 선택하세요.</p>
+    <div class="topic-grid">
+      <button class="topic-card" onclick="selectTopic(0)"><div class="topic-number">상담 01 · 친구 관계</div><div class="topic-text">주말에 친구와 만나서 영화를 보기로 약속했는데 잠이 들어 버려서 약속을 지키지 못했어.<br><br>혼자서 영화를 본 친구에게 어떻게 사과하면 좋을까?</div></button>
+      <button class="topic-card" onclick="selectTopic(1)"><div class="topic-number">상담 02 · 나의 꿈</div><div class="topic-text">나는 가수가 되고 싶어.<br><br>그런데 요즘 매체에 등장하는 가수들의 모습을 보면 내가 과연 가수가 될 수 있을지 걱정이 많아져.</div></button>
+      <button class="topic-card" onclick="selectTopic(2)"><div class="topic-number">상담 03 · 수학 공부</div><div class="topic-text">수학 공부를 잘하고 싶은데 어떻게 하면 좋을까?</div></button>
+      <button class="topic-card" onclick="selectTopic(3)"><div class="topic-number">상담 04 · 독서 집중</div><div class="topic-text">독서가 중요하다는 것은 알고 있는데, 책을 막상 읽으려고 하면 집중하기가 힘들어.<br><br>좋은 방법이 있을까?</div></button>
+    </div>
+    <p class="notice">이름, 전화번호, 주소, 학교명 등 개인정보는 입력하지 마세요.</p>
+  </section>
+
+  <section id="chatScreen">
+    <div class="chat-box">
+      <header class="chat-header">
+        <button class="back-btn" onclick="goBack()">← 이전</button>
+        <div id="chatTitle" class="chat-title">🤖 AI 상담가</div>
+      </header>
+      <main id="chatArea" class="chat-area" aria-live="polite"></main>
+      <div id="typing" class="typing">🤖 AI 상담가가 생각하고 있어요...</div>
+      <div id="turnInfo" class="turn-info"></div>
+      <div class="input-area">
+        <input id="userInput" maxlength="500" placeholder="내 생각을 자유롭게 이야기해 보세요." autocomplete="off" />
+        <button id="sendBtn" class="send-btn" onclick="sendMessage()">보내기</button>
+      </div>
+    </div>
+    <p class="notice">AI는 생각을 정리하는 활동을 돕습니다. 개인정보는 입력하지 마세요.</p>
+  </section>
+</div>
+
+<script>
+const topics = [
+  { id:"friend", title:"친구와의 약속", problem:"주말에 친구와 만나서 영화를 보기로 약속했는데 잠이 들어 버려서 약속을 지키지 못했다. 혼자 영화를 본 친구에게 어떻게 사과하면 좋을지 고민한다." },
+  { id:"singer", title:"가수의 꿈", problem:"가수가 되고 싶지만 매체에 등장하는 가수들의 모습을 보며 자신도 가수가 될 수 있을지 걱정한다." },
+  { id:"math", title:"수학 공부", problem:"수학 공부를 잘하고 싶지만 자신에게 맞는 공부 방법을 몰라 고민한다." },
+  { id:"reading", title:"독서 집중", problem:"독서가 중요하다는 것은 알지만 책을 읽으려고 하면 집중하기 어려워 좋은 방법을 찾고 싶다." }
+];
+
+let selectedTopic = null;
+let messages = [];
+let turn = 0;
+let maxTurns = 7;
+let ended = false;
+let busy = false;
+
+function selectTopic(index){
+  selectedTopic = topics[index];
+  messages = [];
+  turn = 0;
+  ended = false;
+  maxTurns = Math.floor(Math.random() * 6) + 5;
+  document.getElementById("topicScreen").style.display = "none";
+  document.getElementById("chatScreen").style.display = "block";
+  document.getElementById("chatArea").innerHTML = "";
+  document.getElementById("chatTitle").textContent = "🤖 " + selectedTopic.title + " 상담";
+  setEnabled(false);
+  updateTurnInfo();
+  startCounseling();
+}
+
+async function startCounseling(){
+  showTyping(true);
+  try{
+    const data = await callAI(true);
+    addAIMessage(data.reply);
+    if(data.ended) endChat();
+  }catch(e){
+    addAIMessage("상담을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }finally{
+    showTyping(false);
+    if(!ended) setEnabled(true);
+    document.getElementById("userInput").focus();
+  }
+}
+
+async function sendMessage(){
+  if(busy || ended || !selectedTopic) return;
+  const input = document.getElementById("userInput");
+  const text = input.value.trim();
+  if(!text) return;
+
+  addUserMessage(text);
+  messages.push({role:"user", content:text});
+  input.value = "";
+  turn++;
+  setEnabled(false);
+  showTyping(true);
+  updateTurnInfo();
+
+  try{
+    const data = await callAI(false);
+    addAIMessage(data.reply);
+    messages.push({role:"assistant", content:data.reply});
+    if(data.ended || turn >= maxTurns) endChat();
+  }catch(e){
+    addAIMessage("지금은 AI 상담가와 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.");
+  }finally{
+    showTyping(false);
+    if(!ended) setEnabled(true);
+    document.getElementById("userInput").focus();
+  }
+}
+
+async function callAI(isStart){
+  busy = true;
+  try{
+    const response = await fetch("/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        topic:selectedTopic,
+        messages,
+        turn,
+        maxTurns,
+        isStart
+      })
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || "API 오류");
+    return data;
+  } finally {
+    busy = false;
+  }
+}
+
+function addAIMessage(text){
+  const area = document.getElementById("chatArea");
+  const div = document.createElement("div");
+  div.className = "message ai";
+  const robot = document.createElement("div");
+  robot.className = "robot";
+  robot.textContent = "🤖";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  div.append(robot, bubble);
+  area.appendChild(div);
+  scrollBottom();
+}
+
+function addUserMessage(text){
+  const area = document.getElementById("chatArea");
+  const div = document.createElement("div");
+  div.className = "message user";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  div.appendChild(bubble);
+  area.appendChild(div);
+  scrollBottom();
+}
+
+function endChat(){
+  ended = true;
+  setEnabled(false);
+  updateTurnInfo();
+}
+
+function setEnabled(value){
+  document.getElementById("userInput").disabled = !value;
+  document.getElementById("sendBtn").disabled = !value;
+}
+
+function showTyping(value){
+  document.getElementById("typing").style.display = value ? "block" : "none";
+  if(value) scrollBottom();
+}
+
+function updateTurnInfo(){
+  document.getElementById("turnInfo").textContent =
+    ended ? "🌱 오늘의 AI 상담이 마무리되었습니다." : `상담 대화 ${turn}회 · 최대 ${maxTurns}회`;
+}
+
+function scrollBottom(){
+  const area = document.getElementById("chatArea");
+  setTimeout(()=>area.scrollTop = area.scrollHeight, 50);
+}
+
+function goBack(){
+  selectedTopic = null;
+  messages = [];
+  turn = 0;
+  ended = false;
+  document.getElementById("chatScreen").style.display = "none";
+  document.getElementById("topicScreen").style.display = "block";
+  document.getElementById("chatArea").innerHTML = "";
+  setEnabled(true);
+}
+
+document.getElementById("userInput").addEventListener("keydown", e=>{
+  if(e.key === "Enter" && !e.isComposing) sendMessage();
+});
+</script>
+</body>
+</html>
